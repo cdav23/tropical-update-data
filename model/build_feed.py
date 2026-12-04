@@ -23,6 +23,7 @@ import json
 import math
 import re
 import time
+import urllib.error
 import urllib.request
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -66,10 +67,14 @@ def last_modified(url):
 
 
 def listing(url):
+    # a folder that doesn't exist yet (this year's archive) is empty; any
+    # other error stops the run so the last feed stays up
     try:
         return fetch(url)
-    except Exception:
-        return ""
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return ""
+        raise
 
 
 # ---------- ATCF ----------
@@ -324,12 +329,10 @@ def build_live(storms):
     at = cycle_of(time.time() + 3600 * 6)
     out = {}
     for s in storms:
-        try:
-            a = fetch(f"{ATCF}aid_public/a{s['id']}.dat.gz")
-            b = fetch(f"{ATCF}btk/b{s['id']}.dat")
-        except Exception as e:
-            print("skip", s["id"], e)
-            continue
+        # a storm whose files can't be fetched stops the run (softfail keeps
+        # the last feed, which still has it) rather than dropping out
+        a = fetch(f"{ATCF}aid_public/a{s['id']}.dat.gz")
+        b = fetch(f"{ATCF}btk/b{s['id']}.dat")
         blk = storm_block(a, b, at)
         if blk:
             out[s["id"].upper()] = blk
@@ -394,4 +397,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import softfail
+    softfail.run(main, keep=[STATE], marker=STATE / "source_down.json")
