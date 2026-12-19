@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: "7,37 * * * *"   # backup only; the main trigger is an outside call every 15 minutes
+    - cron: "17 11 * * 1"   # backup only (Mondays); the main trigger is an outside call Monday mornings, off-season
 permissions:
   contents: write
 concurrency:
